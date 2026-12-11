@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import mascot with context %}
+{% from "partials/_icons.html" import icon %}
+
+{% block title %}{{ course.title }} — Dodolingo{% endblock %}
+{% block body_class %}learn-page{% endblock %}
+
+{% block content %}
+<div class="container page-stack">
+  <header class="course-header" style="--accent: {{ course.accent_color }};">
+    <div class="course-header__main">
+      <span class="course-flag course-flag--xl">{{ course.icon }}</span>
+      <div>
+        <span class="eyebrow">{{ course.source_language.flag }} {{ course.source_language.name }} → {{ course.target_language.flag }} {{ course.target_language.name }}</span>
+        <h1>{{ course.title }}</h1>
+        <p>{{ course.description|truncate(150, true, '…') }}</p>
+      </div>
+    </div>
+    <div class="course-header__side">
+      <details class="course-switcher">
+        <summary class="btn btn--soft btn--sm">{{ icon('globe', 17) }} Switch course {{ icon('chevron-down', 15) }}</summary>
+        <div class="course-switcher__menu">
+          {% for item in all_courses %}
+            <a class="{{ 'is-current' if item.id == course.id }}" href="{{ url_for('courses.learn', slug=item.slug) }}">
+              <span>{{ item.icon }}</span>
+              <span><strong>{{ item.target_language.name }}</strong><small>{{ item.source_language.name }} → {{ item.target_language.name }}</small></span>
+              {% if item.id == course.id %}{{ icon('check', 16) }}{% endif %}
+            </a>
+          {% endfor %}
+        </div>
+      </details>
+      <div class="course-header__progress">
+        <span><strong>{{ path.completed_lessons }}</strong> / {{ path.total_lessons }} lessons</span>
+        <div class="progress-line"><div class="progress-line__bar"><span style="width: {{ path.percent }}%"></span></div></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="learn-layout">
+    <div class="learn-main">
+      {% if upcoming %}
+        <div class="next-lesson-banner" style="--accent: {{ course.accent_color }};">
+          <div class="next-lesson-banner__art">{{ mascot('classic', 'xs', '', true) }}</div>
+          <div class="next-lesson-banner__copy">
+            <span class="eyebrow eyebrow--light">Up next</span>
+            <h2>{{ upcoming.unit.title }} · {{ upcoming.title }}</h2>
+            <p>{{ upcoming.description }}</p>
+          </div>
+          <a class="btn btn--sun" href="{{ url_for('lessons.lesson_page', lesson_id=upcoming.id) }}">
+            Start lesson {{ icon('play', 17) }}
+          </a>
+        </div>
+      {% else %}
+        <div class="course-complete-banner">
+          {{ mascot('scholar', 'sm') }}
+          <div>
+            <span class="eyebrow">Course complete</span>
+            <h2>You finished {{ course.target_language.name }}!</h2>
+            <p>Practice any lesson to keep your vocabulary fresh and earn a little XP.</p>
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="path-wrap">
+        {% for unit_view in path.units %}
+          {% set unit = unit_view.unit %}
+          <section class="unit-block {{ 'is-complete' if unit_view.is_complete }}" style="--unit-color: {{ unit.color }};">
+            <header class="unit-header">
+              <span class="unit-badge">{{ unit.icon }}</span>
+              <div class="unit-header__copy">
+                <span class="eyebrow">Unit {{ unit.position }} · {{ unit_view.completed_count }}/{{ unit_view.total_count }} lessons</span>
+                <h2>{{ unit.title }}</h2>
+                <p>{{ unit.description }}</p>
+              </div>
+              <div class="unit-header__status">
+                <a class="guide-link" href="{{ url_for('courses.guide', slug=course.slug) }}#unit-{{ unit.id }}" aria-label="Read the {{ unit.title }} field guide">{{ icon('book', 17) }} Field guide</a>
+                {% if unit_view.is_complete %}
+                  <span class="unit-complete-chip">{{ icon('check', 16) }} Complete</span>
+                {% else %}
+                  <div class="unit-ring" style="--p: {{ unit_view.percent }}%;"><span>{{ unit_view.percent }}%</span></div>
+                {% endif %}
+              </div>
+            </header>
+
+            <div class="unit-path">
+              {% for item in unit_view.lessons %}
+                {% set lesson = item.lesson %}
+                {% set state = item.state %}
+                {% set side = 'left' if loop.index0 % 2 == 0 else 'right' %}
+                <div class="path-row path-row--{{ side }} path-row--{{ state }}">
+                  {% if state == 'locked' %}
+                    <div class="lesson-node lesson-node--locked" aria-label="Locked lesson">
+                      {{ icon('lock', 22) }}
+                    </div>
+                    <div class="lesson-card lesson-card--locked">
+                      <span class="lesson-state lesson-state--locked">Locked</span>
+                      <h3>{{ lesson.title }}</h3>
+                      <p>{{ lesson.description }}</p>
+                      <span class="lesson-card__meta">{{ icon('lock', 14) }} Finish the previous lesson</span>
+                    </div>
+                  {% else %}
+                    <a class="lesson-node lesson-node--{{ state }}" href="{{ url_for('lessons.lesson_page', lesson_id=lesson.id) }}" aria-label="{{ 'Practice' if state == 'completed' else 'Start' }} {{ lesson.title }}">
+                      {% if state == 'completed' %}{{ icon('check', 28) }}
+                      {% elif state == 'available' %}{{ icon('star', 26) }}
+                      {% else %}{{ icon('play', 24) }}{% endif %}
+                    </a>
+                    <a class="lesson-card lesson-card--{{ state }}" href="{{ url_for('lessons.lesson_page', lesson_id=lesson.id) }}">
+                      <span class="lesson-state lesson-state--{{ state }}">
+                        {% if state == 'completed' %}Completed{% elif state == 'available' %}Ready to start{% else %}Continue{% endif %}
+                      </span>
+                      <h3>{{ lesson.title }}</h3>
+                      <p>{{ lesson.description }}</p>
+                      <span class="lesson-card__meta">
+                        <span>{{ icon('zap', 14) }} {{ lesson.xp_reward }} XP</span>
+                        <span>{{ icon('coin', 14) }} {{ lesson.coin_reward }}</span>
+                        <span>{{ icon('clock', 14) }} {{ lesson.estimated_minutes }} min</span>
+                      </span>
+                    </a>
+                  {% endif %}
+                </div>
+              {% endfor %}
+            </div>
+
+            {% if unit_view.is_complete %}
+              <div class="unit-reward">
+                <span class="unit-reward__icon">{{ icon('gift', 22) }}</span>
+                <div><strong>Unit reward claimed</strong><p>{{ unit.reward_coins }} coins added to your collection.</p></div>
+                {{ icon('check', 20) }}
+              </div>
+            {% else %}
+              <div class="unit-reward unit-reward--locked">
+                <span class="unit-reward__icon">{{ icon('gift', 22) }}</span>
+                <div><strong>Unit reward</strong><p>Finish all {{ unit_view.total_count }} lessons to earn {{ unit.reward_coins }} coins.</p></div>
+              </div>
+            {% endif %}
+          </section>
+        {% endfor %}
+      </div>
+    </div>
+
+    <aside class="learn-aside">
+      <section class="panel progress-panel">
+        <div class="progress-ring" style="--p: {{ path.percent }}%;">
+          <div><strong>{{ path.percent }}%</strong><span>complete</span></div>
+        </div>
+        <h2>{{ course.target_language.name }}</h2>
+        <p>{{ path.completed_lessons }} of {{ path.total_lessons }} lessons finished</p>
+        <div class="progress-detail">
+          <div><span>XP earned</span><strong>{{ enrollment.xp_earned if enrollment else 0 }}</strong></div>
+          <div><span>Units done</span><strong>{{ path.units|selectattr('is_complete')|list|length }}/{{ path.units|length }}</strong></div>
+        </div>
+        {% if enrollment and enrollment.started_at %}<p class="muted-small">Started {{ enrollment.started_at|datetime('%b %d, %Y') }}</p>{% endif %}
+      </section>
+
+      <section class="panel units-overview">
+        <span class="eyebrow">Roadmap</span>
+        <h2>Your units</h2>
+        <ol class="unit-list">
+          {% for unit_view in path.units %}
+            <li class="{{ 'is-complete' if unit_view.is_complete else ('is-current' if unit_view.is_unlocked else 'is-locked') }}">
+              <span class="unit-list__dot" style="--unit-color: {{ unit_view.unit.color }};">{{ unit_view.unit.icon }}</span>
+              <span><strong>{{ unit_view.unit.title }}</strong><small>{{ unit_view.completed_count }}/{{ unit_view.total_count }} lessons</small></span>
+              {% if unit_view.is_complete %}{{ icon('check', 16) }}{% elif not unit_view.is_unlocked %}{{ icon('lock', 15) }}{% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+      </section>
+
+      <section class="panel dodo-tip dodo-tip--large">
+        <div class="dodo-tip__art">{{ mascot('shades', 'sm') }}</div>
+        <span class="eyebrow">Dodo's advice</span>
+        <p>Short sessions beat long cramming. Ten minutes today is worth more than two hours next Sunday.</p>
+        <a class="text-link" href="{{ url_for('dashboard.home') }}">Back to dashboard {{ icon('arrow-right', 14) }}</a>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import avatar, mascot, course_card, hearts with context %}
+{% from "partials/_icons.html" import icon %}
+
+{% block title %}Your dashboard — Dodolingo{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+<div class="container page-stack">
+  <header class="page-heading dash-heading">
+    <div class="dash-heading__copy">
+      <span class="eyebrow">{{ today.strftime('%A, %B %d') }}</span>
+      <h1>Hi, {{ current_user.display_name }} <span class="wave">👋</span></h1>
+      <p>{% if today_activity and today_activity.goal_met %}Daily goal complete — Dodo is doing a little celebratory wiggle.{% else %}A few minutes today keeps the streak (and the dodo) happy.{% endif %}</p>
+    </div>
+    <div class="dash-heading__actions">
+      <a class="btn btn--soft btn--sm" href="{{ url_for('shop.index') }}">{{ icon('shop', 17) }} Visit shop</a>
+      <a class="btn btn--ghost btn--sm" href="{{ url_for('profile.settings') }}">{{ icon('settings', 17) }} Settings</a>
+    </div>
+  </header>
+
+  <section class="stat-grid" aria-label="Your stats">
+    <article class="stat-card stat-card--streak">
+      <span class="stat-card__icon">{{ icon('flame', 22) }}</span>
+      <div>
+        <span class="stat-card__label">Day streak</span>
+        <strong class="stat-card__value">{{ current_user.current_streak }}</strong>
+        <span class="stat-card__hint">Longest: {{ current_user.longest_streak }} days</span>
+      </div>
+    </article>
+    <article class="stat-card stat-card--xp">
+      <span class="stat-card__icon">{{ icon('zap', 22) }}</span>
+      <div>
+        <span class="stat-card__label">Total XP</span>
+        <strong class="stat-card__value">{{ current_user.total_xp }}</strong>
+        <span class="stat-card__hint">Level {{ level.level }} · {{ level.title }}</span>
+      </div>
+    </article>
+    <article class="stat-card stat-card--hearts">
+      <span class="stat-card__icon">{{ icon('heart', 22) }}</span>
+      <div>
+        <span class="stat-card__label">Hearts</span>
+        <strong class="stat-card__value">{{ currency.hearts }}<small>/5</small></strong>
+        <span class="stat-card__hint">Regenerate every 20 min</span>
+      </div>
+    </article>
+    <article class="stat-card stat-card--coins">
+      <span class="stat-card__icon">{{ icon('coin', 22) }}</span>
+      <div>
+        <span class="stat-card__label">Coins</span>
+        <strong class="stat-card__value">{{ currency.coins }}</strong>
+        <span class="stat-card__hint">{{ currency.streak_freezes }} streak freeze{{ 's' if currency.streak_freezes != 1 }}</span>
+      </div>
+    </article>
+  </section>
+
+  {% if not active_course %}
+    <section class="onboarding-hero">
+      <div class="onboarding-hero__copy">
+        <span class="eyebrow">Your first adventure</span>
+        <h2>Pick a language. Meet your inner polyglot.</h2>
+        <p>Every course starts with a four-minute lesson. Choose a direction below, and Dodo will handle the pep talks.</p>
+        <div class="onboarding-hero__actions">
+          <a class="btn btn--primary" href="{{ url_for('courses.catalog') }}">Browse all {{ total_courses }} courses {{ icon('arrow-right', 18) }}</a>
+          <a class="btn btn--soft" href="{{ url_for('profile.settings') }}">Set a daily goal</a>
+        </div>
+      </div>
+      <div class="onboarding-hero__art">
+        {{ mascot('classic', 'lg', '', true) }}
+      </div>
+    </section>
+  {% else %}
+    <section class="continue-card" style="--accent: {{ active_course.accent_color }};">
+      <div class="continue-card__glow"></div>
+      <div class="continue-card__body">
+        <div class="continue-card__meta">
+          <span class="course-flag course-flag--lg">{{ active_course.icon }}</span>
+          <div>
+            <span class="eyebrow eyebrow--light">Continue learning</span>
+            <h2>{{ active_course.target_language.name }} <span>{{ active_course.target_language.native_name }}</span></h2>
+            <p>{{ active_course.source_language.flag }} {{ active_course.source_language.name }} → {{ active_course.target_language.flag }} {{ active_course.target_language.name }}</p>
+          </div>
+        </div>
+        <div class="continue-card__progress">
+          <div class="continue-progress-head">
+            <span>{{ path.completed_lessons }} of {{ path.total_lessons }} lessons</span>
+            <strong>{{ path.percent }}%</strong>
+          </div>
+          <div class="progress-line progress-line--light"><div class="progress-line__bar"><span style="width: {{ path.percent }}%"></span></div></div>
+          {% if current_lesson %}
+            <p class="continue-card__next">Up next · <strong>{{ current_lesson.unit.title }}</strong> / {{ current_lesson.title }}</p>
+          {% else %}
+            <p class="continue-card__next">Course complete — time for some victory practice!</p>
+          {% endif %}
+        </div>
+        <div class="continue-card__actions">
+          {% if current_lesson %}
+            <a class="btn btn--sun btn--lg" href="{{ url_for('lessons.lesson_page', lesson_id=current_lesson.id) }}">
+              {{ 'Practice' if path.percent == 100 else 'Continue' }} lesson {{ icon('arrow-right', 20) }}
+            </a>
+          {% endif %}
+          <a class="btn btn--ghost-light" href="{{ url_for('courses.learn', slug=active_course.slug) }}">View path</a>
+        </div>
+      </div>
+      <div class="continue-card__mascot">
+        {{ mascot('classic', 'sm') }}
+      </div>
+    </section>
+  {% endif %}
+
+  <div class="dashboard-columns">
+    <div class="dashboard-main">
+
+      <section class="panel garden-invite">
+        <span class="garden-invite__icon" aria-hidden="true">🌱</span>
+        <div><span class="eyebrow">Your word garden</span><h2>{{ review_stats.due }} {{ 'word' if review_stats.due == 1 else 'words' }} ready to revisit</h2><p>{{ 'A short, heart-free review helps your new vocabulary stick.' if review_stats.total else 'Complete your first lesson to plant the first words in your notebook.' }}</p></div>
+        <a class="btn btn--soft" href="{{ url_for('practice.index') }}">{{ 'Practise now' if review_stats.due else 'Open notebook' }} {{ icon('arrow-right', 17) }}</a>
+      </section>
+
+      <section class="panel week-panel">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">This week</span>
+            <h2>Your learning rhythm</h2>
+          </div>
+          <a class="panel-link" href="{{ url_for('profile.own') }}">See stats {{ icon('chevron-right', 16) }}</a>
+        </div>
+        <div class="week-grid">
+          <div class="week-chart" aria-label="XP earned over the last seven days">
+            {% for day in week %}
+              <div class="week-bar {{ 'is-today' if day.is_today }}" title="{{ day.xp }} XP">
+                <span class="week-bar__value">{{ day.xp }}</span>
+                <div class="week-bar__track"><span style="height: {{ day.height }}%"></span></div>
+                <span class="week-bar__label">{{ day.label }}</span>
+              </div>
+            {% endfor %}
+          </div>
+          <div class="goal-block">
+            <div class="goal-ring" style="--goal: {{ goal_percent }}%;">
+              <div class="goal-ring__inner">
+                <strong>{{ today_activity.xp_earned if today_activity else 0 }}</strong>
+                <span>/ {{ goal_xp }} XP</span>
+              </div>
+            </div>
+            <div class="goal-copy">
+              <h3>{{ 'Daily goal smashed!' if goal_percent >= 100 else 'Daily goal' }}</h3>
+              <p>{% if goal_percent >= 100 %}Dodo is impressed. Very impressed.{% else %}{{ goal_xp - (today_activity.xp_earned if today_activity else 0) }} XP to go — you've got this.{% endif %}</p>
+              <a href="{{ url_for('profile.settings') }}" class="text-link">Change goal</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">Milestones</span>
+            <h2>Recent achievements</h2>
+          </div>
+          <a class="panel-link" href="{{ url_for('profile.achievements') }}">All {{ stats.achievements }} {{ icon('chevron-right', 16) }}</a>
+        </div>
+        {% if recent_achievements %}
+          <div class="achievement-strip">
+            {% for row in recent_achievements %}
+              <div class="achievement-pill rarity--{{ row.achievement.rarity }}">
+                <span class="achievement-pill__icon">{{ row.achievement.icon }}</span>
+                <div>
+                  <strong>{{ row.achievement.name }}</strong>
+                  <span>{{ row.unlocked_at|datetime('%b %d') }}</span>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="inline-empty">
+            <span class="inline-empty__icon">🏅</span>
+            <div><strong>No achievements yet</strong><p>Finish your first lesson to unlock <em>First Flight</em>.</p></div>
+            {% if current_lesson %}<a class="btn btn--soft btn--sm" href="{{ url_for('lessons.lesson_page', lesson_id=current_lesson.id) }}">Start now</a>{% endif %}
+          </div>
+        {% endif %}
+      </section>
+
+      {% if recommended %}
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">More adventures</span>
+              <h2>Add another language</h2>
+            </div>
+            <a class="panel-link" href="{{ url_for('courses.catalog') }}">Catalog {{ icon('chevron-right', 16) }}</a>
+          </div>
+          <div class="mini-course-grid">
+            {% for course in recommended %}
+              <a class="mini-course" href="{{ url_for('courses.learn', slug=course.slug) }}" style="--accent: {{ course.accent_color }};">
+                <span class="mini-course__flag">{{ course.icon }}</span>
+                <span><strong>{{ course.target_language.name }}</strong><small>{{ course.source_language.name }} → {{ course.target_language.name }}</small></span>
+                {{ icon('arrow-right', 17) }}
+              </a>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+    </div>
+
+    <aside class="dashboard-aside">
+      <section class="panel side-panel">
+        <div class="panel-head panel-head--tight">
+          <div><span class="eyebrow">Progress</span><h2>Your numbers</h2></div>
+        </div>
+        <div class="level-card">
+          <div class="level-card__top">
+            <span class="level-chip">Lv. {{ level.level }}</span>
+            <span>{{ level.title }}</span>
+          </div>
+          <div class="progress-line"><div class="progress-line__bar"><span style="width: {{ level.percent }}%"></span></div></div>
+          <p>{{ level.into_level }} / {{ level.into_level + level.needed }} XP to level {{ level.level + 1 }}</p>
+        </div>
+        <div class="side-stats">
+          <div><strong>{{ stats.lessons_completed }}</strong><span>Lessons</span></div>
+          <div><strong>{{ stats.words_learned }}</strong><span>Words</span></div>
+          <div><strong>{{ stats.achievements }}</strong><span>Badges</span></div>
+          <div><strong>{{ stats.courses }}</strong><span>Courses</span></div>
+        </div>
+      </section>
+
+      <section class="panel side-panel">
+        <div class="panel-head panel-head--tight">
+          <div><span class="eyebrow">Your shelf</span><h2>Courses</h2></div>
+          <a class="panel-link" href="{{ url_for('courses.catalog') }}">{{ icon('chevron-right', 16) }}</a>
+        </div>
+        {% if enrolled_summaries %}
+          <div class="course-mini-list">
+            {% for summary in enrolled_summaries %}
+              <a class="course-mini" href="{{ url_for('courses.learn', slug=summary.course.slug) }}">
+                <span class="course-mini__flag" style="--accent: {{ summary.course.accent_color }};">{{ summary.course.icon }}</span>
+                <span class="course-mini__body">
+                  <span><strong>{{ summary.course.target_language.name }}</strong><small>{{ summary.completed }}/{{ summary.total }}</small></span>
+                  <span class="mini-progress"><span style="width: {{ summary.percent }}%"></span></span>
+                </span>
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="side-empty">
+            <p>No courses yet.</p>
+            <a class="btn btn--primary btn--sm btn--block" href="{{ url_for('courses.catalog') }}">Choose one</a>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="panel side-panel dodo-tip">
+        <div class="dodo-tip__art">{{ mascot('scarf', 'xs') }}</div>
+        <div>
+          <span class="eyebrow">Dodo's tip</span>
+          <p>{{ 'Practice a completed lesson to earn a little XP and keep your recall sharp.' if path and path.percent == 100 else 'Say your new words out loud. Your future conversation partner will thank you.' }}</p>
+        </div>
+      </section>
+
+      <section class="panel side-panel rank-invite">
+        <div class="rank-invite__ribbon">{{ icon('trophy', 22) }}</div>
+        <h3>Weekly leaderboard</h3>
+        <p>Every lesson earns XP. See where your week stacks up.</p>
+        <a class="btn btn--soft btn--sm btn--block" href="{{ url_for('leaderboard.index') }}">View leaderboard</a>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

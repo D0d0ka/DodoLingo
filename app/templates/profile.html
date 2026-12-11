@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import avatar, mascot, hearts with context %}
+{% from "partials/_icons.html" import icon %}
+
+{% block title %}{{ profile_user.display_name }} — Dodolingo{% endblock %}
+{% block body_class %}profile-page{% endblock %}
+
+{% block content %}
+{% set profile = profile_user.profile %}
+{% set all_earned = stats.achievements %}
+
+<div class="container page-stack">
+  <section class="profile-hero">
+    <div class="profile-hero__glow"></div>
+    <div class="profile-hero__identity">
+      {{ avatar(profile_user, 'xl') }}
+      <div>
+        <div class="profile-name-line">
+          <h1>{{ profile_user.display_name }}</h1>
+          <span class="level-chip level-chip--large">Lv. {{ level.level }}</span>
+        </div>
+        <p class="profile-handle">@{{ profile_user.username }} <span class="dot"></span> {{ level.title }}</p>
+        {% if profile and profile.bio %}
+          <p class="profile-bio">{{ profile.bio }}</p>
+        {% elif is_own_profile %}
+          <p class="profile-bio profile-bio--muted">Add a bio in settings and let the world know what you're learning.</p>
+        {% endif %}
+        <div class="profile-chips">
+          <span>{{ icon('flame', 15) }} {{ profile_user.current_streak }} day streak</span>
+          <span>{{ icon('zap', 15) }} {{ profile_user.total_xp }} XP</span>
+          <span>{{ icon('calendar', 15) }} Joined {{ profile_user.created_at|datetime('%b %Y') }}</span>
+          {% if not profile or profile.public_profile %}<span>{{ icon('globe', 15) }} Public profile</span>{% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="profile-hero__actions">
+      {% if is_own_profile %}
+        <a class="btn btn--soft" href="{{ url_for('profile.settings') }}">{{ icon('settings', 17) }} Edit profile</a>
+        <a class="btn btn--ghost" href="{{ url_for('profile.achievements') }}">{{ icon('trophy', 17) }} Achievements</a>
+      {% else %}
+        <a class="btn btn--soft" href="{{ url_for('leaderboard.index') }}">{{ icon('trophy', 17) }} Leaderboard</a>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="profile-stat-grid">
+    <div class="profile-stat"><span class="profile-stat__icon" style="--tile:#fff1d6;--ink:#b45309">{{ icon('flame', 20) }}</span><strong>{{ profile_user.current_streak }}</strong><span>Day streak</span><small>Best: {{ profile_user.longest_streak }}</small></div>
+    <div class="profile-stat"><span class="profile-stat__icon" style="--tile:#e8f1ff;--ink:#1d4ed8">{{ icon('zap', 20) }}</span><strong>{{ profile_user.total_xp }}</strong><span>Total XP</span><small>{{ level.title }}</small></div>
+    <div class="profile-stat"><span class="profile-stat__icon" style="--tile:#e7f8ee;--ink:#15803d">{{ icon('check', 20) }}</span><strong>{{ stats.lessons_completed }}</strong><span>Lessons</span><small>{{ stats.perfect_lessons }} perfect</small></div>
+    <div class="profile-stat"><span class="profile-stat__icon" style="--tile:#ffeaf4;--ink:#be185d">{{ icon('book', 20) }}</span><strong>{{ stats.words_learned }}</strong><span>Words learned</span><small>Across all courses</small></div>
+    <div class="profile-stat"><span class="profile-stat__icon" style="--tile:#f1ecff;--ink:#6d28d9">{{ icon('trophy', 20) }}</span><strong>{{ stats.achievement_count }}</strong><span>Achievements</span><small>of {{ all_achievements }} available</small></div>
+    <div class="profile-stat"><span class="profile-stat__icon" style="--tile:#e6f9fb;--ink:#0e7490">{{ icon('coin', 20) }}</span><strong>{{ profile_user.currency.coins if profile_user.currency else 0 }}</strong><span>Coins</span><small>{{ profile_user.currency.streak_freezes if profile_user.currency else 0 }} freezes</small></div>
+  </section>
+
+  <div class="profile-columns">
+    <div class="profile-main">
+      <section class="panel level-panel">
+        <div class="panel-head">
+          <div><span class="eyebrow">Experience</span><h2>Level {{ level.level }} · {{ level.title }}</h2></div>
+          <span class="level-xp">{{ level.current }} XP</span>
+        </div>
+        <div class="level-progress-row">
+          <div class="progress-line progress-line--thick"><div class="progress-line__bar"><span style="width: {{ level.percent }}%"></span></div></div>
+          <span>{{ level.needed }} XP to level {{ level.level + 1 }}</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div><span class="eyebrow">Achievements</span><h2>Badge collection</h2></div>
+          {% if is_own_profile %}<a class="panel-link" href="{{ url_for('profile.achievements') }}">View all {{ icon('chevron-right', 16) }}</a>{% endif %}
+        </div>
+        {% if all_earned %}
+          <div class="achievement-grid achievement-grid--profile">
+            {% for row in all_earned[:6] %}
+              <div class="achievement achievement--compact rarity--{{ row.achievement.rarity }}">
+                <span class="achievement__icon">{{ row.achievement.icon }}</span>
+                <div><strong>{{ row.achievement.name }}</strong><p>{{ row.achievement.description }}</p></div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-state empty-state--small">
+            {{ mascot('classic', 'xs') }}
+            <div><h3>No badges yet</h3><p>Complete a lesson to earn your first achievement.</p></div>
+            <a class="btn btn--primary btn--sm" href="{{ url_for('courses.catalog') }}">Find a course</a>
+          </div>
+        {% endif %}
+      </section>
+
+      {% if is_own_profile %}
+        <section class="panel">
+          <div class="panel-head">
+            <div><span class="eyebrow">Recent activity</span><h2>Learning history</h2></div>
+          </div>
+          {% if attempts %}
+            <div class="history-table-wrap">
+              <table class="history-table">
+                <thead><tr><th>Lesson</th><th>Date</th><th>Accuracy</th><th>XP</th><th></th></tr></thead>
+                <tbody>
+                  {% for attempt in attempts %}
+                    <tr>
+                      <td>
+                        <strong>{{ attempt.lesson.title }}</strong>
+                        <small>{{ attempt.lesson.unit.course.target_language.flag }} {{ attempt.lesson.unit.course.target_language.name }}</small>
+                      </td>
+                      <td>{{ attempt.completed_at|datetime('%b %d, %Y') }}</td>
+                      <td><span class="accuracy-pill {{ 'is-perfect' if attempt.mistake_count == 0 }}">{{ attempt.accuracy }}%</span></td>
+                      <td>+{{ attempt.xp_earned }}</td>
+                      <td><a class="icon-btn icon-btn--sm" href="{{ url_for('lessons.lesson_page', lesson_id=attempt.lesson_id) }}" title="Practice again">{{ icon('refresh', 16) }}</a></td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="inline-empty">
+              <span class="inline-empty__icon">📖</span>
+              <div><strong>Your story starts here</strong><p>Completed lessons will show up in this timeline.</p></div>
+              <a class="btn btn--soft btn--sm" href="{{ url_for('courses.catalog') }}">Start a course</a>
+            </div>
+          {% endif %}
+        </section>
+      {% endif %}
+    </div>
+
+    <aside class="profile-aside">
+      <section class="panel side-panel">
+        <div class="panel-head panel-head--tight">
+          <div><span class="eyebrow">Languages</span><h2>Course progress</h2></div>
+        </div>
+        {% if summaries %}
+          <div class="course-progress-list">
+            {% for summary in summaries %}
+              <a class="course-progress" href="{{ url_for('courses.learn', slug=summary.course.slug) }}">
+                <span class="course-progress__flag" style="--accent: {{ summary.course.accent_color }};">{{ summary.course.icon }}</span>
+                <span class="course-progress__body">
+                  <span class="course-progress__line"><strong>{{ summary.course.target_language.name }}</strong><small>{{ summary.percent }}%</small></span>
+                  <span class="mini-progress"><span style="width: {{ summary.percent }}%"></span></span>
+                  <small>{{ summary.completed }}/{{ summary.total }} lessons</small>
+                </span>
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="side-empty">
+            <p>No languages started yet.</p>
+            <a class="btn btn--primary btn--sm btn--block" href="{{ url_for('courses.catalog') }}">Browse courses</a>
+          </div>
+        {% endif %}
+      </section>
+
+      {% if is_own_profile %}
+        <section class="panel side-panel profile-look">
+          <span class="eyebrow">Your look</span>
+          <h2>Mascot & style</h2>
+          <div class="profile-look__preview">
+            {{ mascot(profile.mascot_style if profile else 'classic', 'sm') }}
+          </div>
+          <p>{{ avatars[profile.avatar].name if profile and profile.avatar in avatars else 'Dodo' }} avatar · {{ mascot_styles[profile.mascot_style].name if profile and profile.mascot_style in mascot_styles else 'Classic' }} dodo</p>
+          <a class="btn btn--soft btn--sm btn--block" href="{{ url_for('shop.index') }}">Customize in shop</a>
+        </section>
+      {% endif %}
+
+      <section class="panel side-panel dodo-tip">
+        <div class="dodo-tip__art">{{ mascot('classic', 'xs') }}</div>
+        <span class="eyebrow">Keep going</span>
+        <p>{{ 'Consistency beats intensity. A tiny lesson today is a win.' if is_own_profile else 'Every expert was once a beginner. Respect the journey.' }}</p>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

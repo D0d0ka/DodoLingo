@@ -1,0 +1,147 @@
+{% from "partials/_icons.html" import icon %}
+
+{% macro avatar(user, size='md', ring=true) -%}
+  {% set profile = user.profile %}
+  {% set key = profile.avatar if profile else 'dodo' %}
+  {% set meta = key|avatar_meta %}
+  {% set frame = profile.frame if profile else 'none' %}
+  {% set frame_class = frames[frame].class if frame in frames else '' %}
+  <span class="avatar avatar--{{ size }} {{ frame_class if ring else '' }}" style="--avatar-bg: {{ meta.bg }}; --avatar-ring: {{ meta.ring }};" title="{{ meta.name }}">
+    <span aria-hidden="true">{{ meta.emoji }}</span>
+    <span class="sr-only">{{ meta.name }} avatar</span>
+  </span>
+{%- endmacro %}
+
+{% macro mascot(style='classic', size='lg', cls='', floating=false) -%}
+<div class="dodo-mascot dodo-mascot--{{ style }} mascot-size--{{ size }} {{ cls }} {{ 'is-floating' if floating else '' }}" role="img" aria-label="Dodo, the Dodolingo mascot">
+  <svg viewBox="0 0 240 252" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="121" cy="238" rx="62" ry="10" fill="#0f172a" opacity=".10"/>
+    <g class="dodo-tail">
+      <path d="M166 106c22-22 36-21 44-13-14 2-23 8-28 17Z" fill="#3E9DB0" stroke="#2D7C90" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M171 119c26-15 39-10 46 0-15 0-26 5-33 13Z" fill="#5AB7C9" stroke="#2D7C90" stroke-width="4" stroke-linejoin="round"/>
+    </g>
+    <path d="M120 32C71 32 48 73 52 122c3 57 32 97 70 97s69-40 70-97c1-49-25-90-72-90Z" fill="#5AB7C9" stroke="#2D7C90" stroke-width="5"/>
+    <ellipse cx="122" cy="155" rx="44" ry="57" fill="#EFFBFB" opacity=".95"/>
+    <path d="M59 121c-12 17-8 45 10 56 11 7 22 2 22-10 0-19-8-41-20-49-4-3-9-2-12 3Z" fill="#3E9DB0" stroke="#2D7C90" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M181 121c12 17 8 45-10 56-11 7-22 2-22-10 0-19 8-41 20-49 4-3 9-2 12 3Z" fill="#3E9DB0" stroke="#2D7C90" stroke-width="4" stroke-linejoin="round"/>
+    <g class="dodo-tuft">
+      <path d="M104 35c-8-16-3-26 5-31 0 10 3 17 10 22" fill="#5AB7C9" stroke="#2D7C90" stroke-width="4" stroke-linecap="round"/>
+      <path d="M121 31c1-14 8-18 15-20-4 8-3 15 1 21" fill="#5AB7C9" stroke="#2D7C90" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g class="dodo-face">
+      <g class="dodo-eyes">
+        <circle cx="99" cy="89" r="15" fill="#ffffff" stroke="#2D7C90" stroke-width="3"/>
+        <circle cx="143" cy="89" r="15" fill="#ffffff" stroke="#2D7C90" stroke-width="3"/>
+        <circle cx="102" cy="91" r="7" fill="#173042"/>
+        <circle cx="146" cy="91" r="7" fill="#173042"/>
+        <circle cx="104.5" cy="88.5" r="2.4" fill="#ffffff"/>
+        <circle cx="148.5" cy="88.5" r="2.4" fill="#ffffff"/>
+      </g>
+      <circle cx="77" cy="112" r="9" fill="#FF9AA2" opacity=".55"/>
+      <circle cx="165" cy="112" r="9" fill="#FF9AA2" opacity=".55"/>
+      <path d="M85 108c11-8 58-8 68 0 9 7 4 20-7 28l-20 14c-4 3-9 3-13 0l-21-14c-12-8-16-21-7-28Z" fill="#FFB454" stroke="#D97A1F" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M92 124c15 6 42 6 57 0" fill="none" stroke="#D97A1F" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="107" cy="112" r="2.6" fill="#D97A1F" opacity=".75"/>
+      <circle cx="134" cy="112" r="2.6" fill="#D97A1F" opacity=".75"/>
+    </g>
+    <g stroke="#D97A1F" stroke-width="4" stroke-linecap="round" fill="#FFB454">
+      <path d="M92 213c-11 3-20 10-26 19M92 213c-2 7-2 13 0 19M92 213c8 5 13 12 15 19"/>
+      <path d="M150 213c11 3 20 10 26 19M150 213c2 7 2 13 0 19M150 213c-8 5-13 12-15 19"/>
+    </g>
+    <g class="acc acc-scarf">
+      <path d="M66 146c25 12 84 12 109 0l-5 21c-25 11-74 11-99 0Z" fill="#FF6B6B" stroke="#D64545" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M172 160c9 12 9 26 3 37-3 5-11 4-14-2-4-7-2-17 2-27Z" fill="#FF6B6B" stroke="#D64545" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M78 154c20 6 42 8 64 7" fill="none" stroke="#FFB3B3" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+    </g>
+    <g class="acc acc-scholar">
+      <path d="M75 43 120 24l46 19-46 19Z" fill="#334155" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M91 51v13c0 9 58 9 58 0V51" fill="#334155" stroke="#1E293B" stroke-width="3"/>
+      <path d="M165 43v25" fill="none" stroke="#FBBF24" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="165" cy="72" r="5" fill="#FBBF24"/>
+      <path d="M120 24v-7" stroke="#FBBF24" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g class="acc acc-shades">
+      <rect x="80" y="79" width="38" height="24" rx="11" fill="#1E293B" stroke="#0F172A" stroke-width="3"/>
+      <rect x="126" y="79" width="38" height="24" rx="11" fill="#1E293B" stroke="#0F172A" stroke-width="3"/>
+      <path d="M118 88c3-2 5-2 8 0M80 85l-8-3M164 85l8-3" fill="none" stroke="#0F172A" stroke-width="4" stroke-linecap="round"/>
+      <path d="M88 84h12M134 84h12" stroke="#64748B" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+    </g>
+  </svg>
+</div>
+{%- endmacro %}
+
+{% macro course_card(course, summary=None, is_enrolled=false, is_active=false) -%}
+<article class="course-card {{ 'is-active' if is_active else '' }}" style="--accent: {{ course.accent_color }};">
+  <div class="course-card__top">
+    <span class="course-flag" aria-hidden="true">{{ course.icon }}</span>
+    <div class="course-card__direction">
+      <span>{{ course.source_language.flag }} {{ course.source_language.name }}</span>
+      <span class="course-arrow">→</span>
+      <span>{{ course.target_language.flag }} {{ course.target_language.name }}</span>
+    </div>
+    {% if is_active %}<span class="badge badge--accent">Active</span>{% endif %}
+  </div>
+  <div class="course-card__body">
+    <h3>{{ course.target_language.name }}</h3>
+    <p class="course-card__native">{{ course.target_language.native_name }}</p>
+    <p class="course-card__description">{{ course.description|truncate(105, true, '…') }}</p>
+    <div class="course-card__meta">
+      <span>{{ course.units|length }} units</span>
+      <span class="dot"></span>
+      <span>{{ course.lesson_count }} lessons</span>
+    </div>
+    {% if summary %}
+      <div class="progress-line">
+        <div class="progress-line__bar"><span style="width: {{ summary.percent }}%"></span></div>
+        <span class="progress-line__label">{{ summary.completed }}/{{ summary.total }}</span>
+      </div>
+    {% endif %}
+  </div>
+  <div class="course-card__footer">
+    {% if is_enrolled %}
+      <a class="btn btn--primary btn--block" href="{{ url_for('courses.learn', slug=course.slug) }}">
+        <span>{{ 'Continue' if summary and summary.completed else 'Start learning' }}</span>
+        {{ icon('arrow-right', 18) }}
+      </a>
+    {% else %}
+      <form method="post" action="{{ url_for('courses.enroll', course_id=course.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--primary btn--block" type="submit">
+          <span>Start course</span>
+          {{ icon('arrow-right', 18) }}
+        </button>
+      </form>
+    {% endif %}
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro hearts(count, max=5) -%}
+<span class="heart-meter" aria-label="{{ count }} of {{ max }} hearts">
+  {% for index in range(max) %}
+    <span class="heart-meter__heart {{ 'is-empty' if index >= count else '' }}">{{ icon('heart', 18) }}</span>
+  {% endfor %}
+</span>
+{%- endmacro %}
+
+{% macro empty_state(title, message, action_url=None, action_label=None, mascot_style='classic') -%}
+<div class="empty-state">
+  {{ mascot(mascot_style, 'sm') }}
+  <h3>{{ title }}</h3>
+  <p>{{ message }}</p>
+  {% if action_url and action_label %}
+    <a class="btn btn--primary" href="{{ action_url }}">{{ action_label }}</a>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro achievement_badge(achievement, unlocked=true, date=None) -%}
+<div class="achievement {{ 'is-locked' if not unlocked else '' }}">
+  <span class="achievement__icon {{ 'rarity--' ~ achievement.rarity if achievement.rarity else '' }}">{{ achievement.icon }}</span>
+  <div>
+    <strong>{{ achievement.name }}</strong>
+    <p>{{ achievement.description }}</p>
+    {% if unlocked and date %}<span class="achievement__date">Unlocked {{ date|datetime('%b %d, %Y') }}</span>{% endif %}
+  </div>
+</div>
+{%- endmacro %}

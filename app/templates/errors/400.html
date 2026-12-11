@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_macros.html" import mascot with context %}
+
+{% block title %}Something went wrong — Dodolingo{% endblock %}
+{% block body_class %}error-page{% endblock %}
+
+{% block content %}
+<div class="container error-shell">
+  <div class="error-card">
+    <span class="error-card__code">400</span>
+    {{ mascot('classic', 'md', 'error-mascot') }}
+    <span class="eyebrow">Hmm, that didn't work</span>
+    <h1>The dodo didn't understand that</h1>
+    <p>{{ message or 'The request looked a little scrambled. Please go back and try again.' }}</p>
+    <div class="error-card__actions">
+      <a class="btn btn--primary" href="{{ url_for('main.index') if not current_user.is_authenticated else url_for('dashboard.home') }}">{{ icon('home', 18) }} Back to home</a>
+      <button class="btn btn--ghost" type="button" onclick="history.back()">Go back</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

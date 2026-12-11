@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import avatar, mascot with context %}
+{% from "partials/_icons.html" import icon %}
+
+{% block title %}Settings — Dodolingo{% endblock %}
+{% block body_class %}settings-page{% endblock %}
+
+{% block content %}
+<div class="container page-stack">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">Your nest</span>
+      <h1>Settings</h1>
+      <p>Make Dodolingo feel like yours. Changes are saved to your account.</p>
+    </div>
+    <div class="heading-actions">
+      <a class="btn btn--soft btn--sm" href="{{ url_for('profile.public', username=current_user.username) }}">{{ icon('eye', 17) }} View public profile</a>
+    </div>
+  </header>
+
+  <div class="settings-layout">
+    <div class="settings-main">
+      <form method="post" class="panel settings-form" novalidate>
+        {{ form.hidden_tag() }}
+        <section class="settings-section">
+          <div class="settings-section__head"><h2>Profile</h2><p>This is what other learners see.</p></div>
+          <div class="form-row">
+            <div class="field {{ 'has-error' if form.display_name.errors }}">
+              {{ form.display_name.label }}
+              {{ form.display_name(class="input", placeholder="Your display name") }}
+              {% for error in form.display_name.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            </div>
+            <div class="field">
+              <label>Username</label>
+              <div class="readonly-field">@{{ current_user.username }}</div>
+              <p class="field-hint">Your sign-in account is managed in DodoStack.</p>
+            </div>
+          </div>
+          <div class="field {{ 'has-error' if form.bio.errors }}">
+            {{ form.bio.label }}
+            {{ form.bio(class="input textarea", rows=3, placeholder="What are you learning? Any language goals?", maxlength=280) }}
+            <p class="field-hint">Up to 280 characters.</p>
+            {% for error in form.bio.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <div class="settings-section__head"><h2>Avatar</h2><p>Pick a free avatar or one you've unlocked in the shop.</p></div>
+          <div class="choice-grid choice-grid--avatars">
+            {% for value, label in form.avatar.choices %}
+              <label class="choice-tile {{ 'is-selected' if form.avatar.data == value }}">
+                <input type="radio" name="avatar" value="{{ value }}" {{ 'checked' if form.avatar.data == value }}>
+                <span class="avatar avatar--md" style="--avatar-bg: {{ avatars[value].bg }}; --avatar-ring: {{ avatars[value].ring }};">{{ avatars[value].emoji }}</span>
+                <span>{{ label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          {% for error in form.avatar.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+          <p class="field-hint">{{ owned.avatar|length }} premium avatar{{ 's' if owned.avatar|length != 1 }} unlocked. <a href="{{ url_for('shop.index') }}">Get more in the shop</a>.</p>
+        </section>
+
+        <section class="settings-section">
+          <div class="settings-section__head"><h2>Mascot style</h2><p>Dodo has a wardrobe. It's mostly hats.</p></div>
+          <div class="choice-grid choice-grid--mascots">
+            {% for value, label in form.mascot_style.choices %}
+              <label class="choice-tile choice-tile--mascot {{ 'is-selected' if form.mascot_style.data == value }}">
+                <input type="radio" name="mascot_style" value="{{ value }}" {{ 'checked' if form.mascot_style.data == value }}>
+                {{ mascot(value, 'xs') }}
+                <span>{{ label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          {% for error in form.mascot_style.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </section>
+
+        <section class="settings-section">
+          <div class="settings-section__head"><h2>Profile frame</h2><p>A little extra sparkle around your avatar.</p></div>
+          <div class="choice-grid choice-grid--frames">
+            {% for value, label in form.frame.choices %}
+              <label class="choice-tile {{ 'is-selected' if form.frame.data == value }}">
+                <input type="radio" name="frame" value="{{ value }}" {{ 'checked' if form.frame.data == value }}>
+                <span class="avatar avatar--md {{ frames[value].class if value in frames }}">{{ avatars[form.avatar.data].emoji if form.avatar.data in avatars else '🐦' }}</span>
+                <span>{{ label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          {% for error in form.frame.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </section>
+
+        <section class="settings-section">
+          <div class="settings-section__head"><h2>Daily goal</h2><p>Choose a goal you can keep on your busiest day.</p></div>
+          <div class="choice-grid choice-grid--goals">
+            {% for value, label in form.daily_goal_xp.choices %}
+              <label class="choice-tile choice-tile--goal {{ 'is-selected' if form.daily_goal_xp.data == value }}">
+                <input type="radio" name="daily_goal_xp" value="{{ value }}" {{ 'checked' if form.daily_goal_xp.data == value }}>
+                <strong>{{ value }} XP</strong>
+                <span>{{ label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          {% for error in form.daily_goal_xp.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </section>
+
+        <section class="settings-section">
+          <div class="settings-section__head"><h2>Preferences</h2><p>Small things that make studying nicer.</p></div>
+          <div class="theme-choice">
+            {% for value, label in form.theme.choices %}
+              <label class="theme-card {{ 'is-selected' if form.theme.data == value }}">
+                <input type="radio" name="theme" value="{{ value }}" {{ 'checked' if form.theme.data == value }}>
+                <span class="theme-card__preview theme-card__preview--{{ value }}">
+                  <span class="theme-card__bar"></span><span class="theme-card__bar"></span><span class="theme-card__bar theme-card__bar--short"></span>
+                </span>
+                <span>{{ icon('sun', 17) if value == 'light' else icon('moon', 17) }} {{ label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          <div class="switch-list">
+            <label class="switch-row">
+              <span><strong>Sound effects</strong><small>Little chirps for correct answers and celebrations.</small></span>
+              <span class="switch">{{ form.sound_enabled() }}<span class="switch__slider"></span></span>
+            </label>
+            <label class="switch-row">
+              <span><strong>Public profile</strong><small>Show your avatar, XP and streak on the leaderboard.</small></span>
+              <span class="switch">{{ form.public_profile() }}<span class="switch__slider"></span></span>
+            </label>
+          </div>
+        </section>
+
+        <div class="settings-submit">
+          <button class="btn btn--primary btn--lg" type="submit">{{ icon('check', 19) }} Save changes</button>
+        </div>
+      </form>
+    </div>
+
+    <aside class="settings-aside">
+      <section class="panel account-card">
+        <span class="eyebrow">Account</span>
+        <div class="account-row"><span>Username</span><strong>@{{ current_user.username }}</strong></div>
+        <div class="account-row"><span>Member since</span><strong>{{ current_user.created_at|datetime('%b %d, %Y') }}</strong></div>
+        <div class="account-row"><span>Collection</span><strong>{{ inventory_count }} item{{ 's' if inventory_count != 1 }}</strong></div>
+        <a class="btn btn--soft btn--sm btn--block" href="{{ url_for('shop.index') }}">Visit shop</a>
+      </section>
+
+      <section class="panel password-card">
+        <span class="eyebrow">DodoStack account</span>
+        <h2>One account. Every service.</h2>
+        <p>Sign-in and account security are managed by DodoStack. Your learning preferences stay here.</p>
+        <a class="btn btn--soft btn--block" href="{{ workspace_url }}/">Open DodoStack {{ icon('arrow-right', 17) }}</a>
+      </section>
+
+      <section class="panel dodo-tip">
+        <div class="dodo-tip__art">{{ mascot('scholar', 'xs') }}</div>
+        <span class="eyebrow">Dodo says</span>
+        <p>Frames, scarves and sunglasses are cosmetic only. Your XP is earned the honest way.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

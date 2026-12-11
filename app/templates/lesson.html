@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import mascot with context %}
+{% from "partials/_icons.html" import icon %}
+
+{% block title %}{{ lesson.title }} — {{ course.target_language.name }} — Dodolingo{% endblock %}
+{% block body_class %}lesson-mode{% endblock %}
+{% block main_class %}lesson-main{% endblock %}
+
+{% block content %}
+<div class="lesson-shell"
+     id="lesson-app"
+     data-lesson-id="{{ lesson.id }}"
+     data-start-url="{{ url_for('lessons.api_start', lesson_id=lesson.id) }}"
+     data-answer-url="{{ url_for('lessons.api_answer', attempt_id=0) }}"
+     data-complete-url="{{ url_for('lessons.api_complete', attempt_id=0) }}"
+     data-lesson-url="{{ url_for('lessons.lesson_page', lesson_id=0) }}"
+     data-course-url="{{ url_for('courses.learn', slug=course.slug) }}"
+     data-shop-url="{{ url_for('shop.index') }}"
+     data-tts-locale="{{ course.target_language.tts_locale }}"
+     data-practice="{{ 'true' if is_practice else 'false' }}">
+
+  <header class="lesson-topbar">
+    <a class="icon-btn lesson-close" id="lesson-close" href="{{ url_for('courses.learn', slug=course.slug) }}" aria-label="Leave lesson">
+      {{ icon('x', 22) }}
+    </a>
+    <div class="lesson-progress" aria-label="Lesson progress">
+      <div class="lesson-progress__meta"><span>{{ lesson.unit.title }}</span><strong id="lesson-counter">0 / {{ lesson.exercise_count }}</strong></div>
+      <div class="lesson-progress__track"><span id="lesson-progress-fill" style="width: 0%"></span></div>
+    </div>
+    <div class="lesson-hearts" id="lesson-hearts" aria-label="Hearts remaining">
+      {% for i in range(5) %}
+        <span class="lesson-heart" data-heart="{{ i }}">{{ icon('heart', 22) }}</span>
+      {% endfor %}
+      <strong id="heart-count">{{ currency.hearts if currency else 5 }}</strong>
+    </div>
+  </header>
+
+  <div class="lesson-body" id="lesson-body">
+    <div class="lesson-loader" id="lesson-loader">
+      <div class="lesson-loader__mascot">{{ mascot('classic', 'sm', '', true) }}</div>
+      <div class="lesson-loader__dots"><span></span><span></span><span></span></div>
+      <p>Dodo is warming up your words…</p>
+    </div>
+
+    <div class="lesson-error" id="lesson-error" hidden>
+      <span class="lesson-error__icon">🪶</span>
+      <h1>We couldn't start this lesson</h1>
+      <p id="lesson-error-message">Something went wrong. Please try again.</p>
+      <div class="lesson-error__actions">
+        <a class="btn btn--soft" href="{{ url_for('courses.learn', slug=course.slug) }}">Back to path</a>
+        <button class="btn btn--primary" type="button" id="lesson-retry">Try again</button>
+      </div>
+    </div>
+
+    <section class="exercise-panel" id="exercise-panel" hidden aria-live="polite">
+      <div class="exercise-topline">
+        <span class="exercise-type" id="exercise-type">Exercise</span>
+        <span class="exercise-practice-tag" id="practice-tag" hidden>Practice</span>
+      </div>
+      <h1 class="exercise-prompt" id="exercise-prompt"></h1>
+      <p class="exercise-instruction" id="exercise-instruction"></p>
+      <div class="exercise-body" id="exercise-body"></div>
+    </section>
+  </div>
+
+  <footer class="lesson-footer" id="lesson-footer" hidden>
+    <div class="feedback" id="feedback" hidden>
+      <span class="feedback__icon" id="feedback-icon">✓</span>
+      <div class="feedback__copy">
+        <strong id="feedback-title"></strong>
+        <p id="feedback-text"></p>
+        <p class="feedback__answer" id="feedback-answer" hidden><span>Correct answer:</span> <strong id="feedback-answer-text"></strong></p>
+        <p class="feedback__explanation" id="feedback-explanation" hidden></p>
+      </div>
+    </div>
+    <div class="lesson-actions">
+      <button class="btn btn--primary btn--lg lesson-check" id="check-btn" type="button" disabled>Check</button>
+      <button class="btn btn--primary btn--lg lesson-continue" id="continue-btn" type="button" hidden>Continue {{ icon('arrow-right', 20) }}</button>
+    </div>
+  </footer>
+</div>
+
+<template id="tpl-multiple_choice">
+  <div class="option-list" data-option-list></div>
+</template>
+
+<template id="tpl-translation">
+  <div class="answer-area">
+    <label class="sr-only" for="text-answer">Your answer</label>
+    <input class="answer-input answer-input--large" id="text-answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer…" data-text-answer>
+    <p class="answer-hint">Press Enter to check.</p>
+  </div>
+</template>
+
+<template id="tpl-fill_blank">
+  <div class="blank-card">
+    <div class="blank-sentence" data-blank-sentence></div>
+    <label class="sr-only" for="blank-answer">Missing word</label>
+    <input class="answer-input" id="blank-answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type the missing word…" data-text-answer>
+  </div>
+</template>
+
+<template id="tpl-listening">
+  <div class="listening-area">
+    <button class="listen-button" type="button" data-play-audio aria-label="Play the audio">
+      {{ icon('volume', 34) }}
+      <span class="listen-pulse"></span>
+    </button>
+    <div class="listen-copy">
+      <p>Tap to listen</p>
+      <span>Slow is fine. You can replay as often as you like.</span>
+    </div>
+    <label class="sr-only" for="listen-answer">What did you hear?</label>
+    <input class="answer-input answer-input--large" id="listen-answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type what you heard…" data-text-answer>
+    <button class="btn btn--ghost btn--sm" type="button" data-play-audio-slow>{{ icon('pause', 16) }} Play slowly</button>
+  </div>
+</template>
+
+<template id="tpl-word_order">
+  <div class="word-order-area">
+    <div class="word-answer" data-word-answer aria-live="polite">
+      <span class="word-answer__placeholder">Tap the words below to build your sentence</span>
+    </div>
+    <div class="word-bank" data-word-bank></div>
+  </div>
+</template>
+
+<template id="tpl-matching">
+  <div class="matching-area">
+    <p class="match-hint">Tap a word on the left, then its match on the right.</p>
+    <div class="match-columns">
+      <div class="match-column" data-match-left aria-label="Words"></div>
+      <div class="match-divider" aria-hidden="true"></div>
+      <div class="match-column" data-match-right aria-label="Translations"></div>
+    </div>
+  </div>
+</template>
+
+<div class="modal" id="result-modal" hidden role="dialog" aria-modal="true" aria-labelledby="result-title">
+  <div class="modal__backdrop"></div>
+  <div class="modal__card result-card">
+    <div class="confetti-layer" id="confetti-layer" aria-hidden="true"></div>
+    <div class="result-mascot" id="result-mascot">{{ mascot('classic', 'md', '', true) }}</div>
+    <span class="eyebrow" id="result-eyebrow">Lesson complete</span>
+    <h2 id="result-title">You did it!</h2>
+    <p class="result-subtitle" id="result-subtitle">Dodo is very proud of you.</p>
+
+    <div class="result-stats">
+      <div class="result-stat result-stat--xp"><span>{{ icon('zap', 20) }}</span><strong id="result-xp">+0</strong><small>XP earned</small></div>
+      <div class="result-stat result-stat--coins"><span>{{ icon('coin', 20) }}</span><strong id="result-coins">+0</strong><small>Coins</small></div>
+      <div class="result-stat result-stat--accuracy"><span>{{ icon('target', 20) }}</span><strong id="result-accuracy">0%</strong><small>Accuracy</small></div>
+    </div>
+
+    <div class="result-rewards" id="result-rewards" hidden></div>
+    <div class="result-achievements" id="result-achievements" hidden>
+      <span class="eyebrow">New achievements</span>
+      <div class="result-achievement-list" id="result-achievement-list"></div>
+    </div>
+
+    <div class="result-daily" id="result-daily">
+      <div class="result-daily__head"><span>Daily goal</span><strong id="result-daily-label">0 / 20 XP</strong></div>
+      <div class="progress-line"><div class="progress-line__bar"><span id="result-daily-fill" style="width: 0%"></span></div></div>
+      <p id="result-daily-note"></p>
+    </div>
+
+    <div class="result-streak" id="result-streak">
+      {{ icon('flame', 20) }} <strong id="result-streak-value">0</strong> day streak <span id="result-streak-note"></span>
+    </div>
+
+    <div class="result-actions">
+      <a class="btn btn--ghost" href="{{ url_for('courses.learn', slug=course.slug) }}" id="result-back">Back to path</a>
+      <a class="btn btn--primary btn--lg" href="{{ url_for('courses.learn', slug=course.slug) }}" id="result-next">Continue {{ icon('arrow-right', 20) }}</a>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="hearts-modal" hidden role="dialog" aria-modal="true" aria-labelledby="hearts-title">
+  <div class="modal__backdrop"></div>
+  <div class="modal__card hearts-card">
+    <div class="hearts-card__art">💔</div>
+    <h2 id="hearts-title">Out of hearts!</h2>
+    <p>Mistakes happen — that's how learning works. Refill your hearts in the shop with coins, or let them recharge over time.</p>
+    <div class="hearts-card__buttons">
+      <a class="btn btn--primary" href="{{ url_for('shop.index') }}">Visit the shop {{ icon('shop', 18) }}</a>
+      <a class="btn btn--soft" href="{{ url_for('courses.learn', slug=course.slug) }}">Back to path</a>
+    </div>
+    <p class="muted-small">One heart regenerates every 20 minutes.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/lesson.js') }}" defer></script>
+{% endblock %}

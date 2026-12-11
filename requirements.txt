@@ -1,0 +1,3 @@
+# DodoStack supplies Werkzeug, Jinja2, SQLAlchemy, WTForms and itsdangerous.
+# Alembic preserves the existing Dodolingo schema/migration history.
+alembic>=1.13,<2

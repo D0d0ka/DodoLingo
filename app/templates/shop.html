@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import mascot, hearts with context %}
+{% from "partials/_icons.html" import icon %}
+
+{% block title %}Shop — Dodolingo{% endblock %}
+{% block body_class %}shop-page{% endblock %}
+
+{% block content %}
+<div class="container page-stack">
+  <header class="shop-hero">
+    <div class="shop-hero__copy">
+      <span class="eyebrow eyebrow--light">Dodo's little store</span>
+      <h1>Spend coins. Look fabulous.</h1>
+      <p>Everything here is bought with coins you earn by learning. No real money, ever.</p>
+      <div class="shop-balances">
+        <div class="balance-pill balance-pill--coins">{{ icon('coin', 20) }} <strong data-shop-coins>{{ currency.coins }}</strong><span>coins</span></div>
+        <div class="balance-pill balance-pill--hearts">{{ icon('heart', 20) }} <strong data-shop-hearts>{{ currency.hearts }}</strong><span>/ 5 hearts</span></div>
+        <div class="balance-pill balance-pill--freeze">{{ icon('shield', 20) }} <strong data-shop-freezes>{{ currency.streak_freezes }}</strong><span>freezes</span></div>
+      </div>
+    </div>
+    <div class="shop-hero__art">
+      <div class="shop-halo"></div>
+      {{ mascot('shades', 'md', 'shop-mascot', true) }}
+      <span class="shop-sticker">🪙</span>
+    </div>
+  </header>
+
+  <nav class="shop-tabs" aria-label="Shop categories">
+    {% for key, label in categories %}
+      <a class="chip" href="#shop-{{ key }}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+
+  {% for key, label in categories %}
+    {% set items = grouped.get(key, []) %}
+    {% if items %}
+      <section class="shop-section" id="shop-{{ key }}">
+        <div class="shop-section__head">
+          <div>
+            <span class="eyebrow">{{ label }}</span>
+            <h2>
+              {% if key == 'hearts' %}Keep learning longer
+              {% elif key == 'streak' %}Protect your momentum
+              {% elif key == 'avatar' %}A fresh profile face
+              {% elif key == 'mascot' %}Dress up your dodo
+              {% elif key == 'frame' %}Frame your progress
+              {% else %}Little boosts{% endif %}
+            </h2>
+          </div>
+          <span class="shop-section__count">{{ items|length }} item{{ 's' if items|length != 1 }}</span>
+        </div>
+        <div class="shop-grid">
+          {% for item in items %}
+            {% set owned = inventory.get(item.id) %}
+            {% set is_cosmetic = item.payload_type in cosmetic_types %}
+            {% set is_equipped = is_cosmetic and equipped.get(item.payload_type) == item.payload_value %}
+            <article class="shop-item {{ 'is-owned' if owned and is_cosmetic }}"
+                     data-shop-item
+                     data-item-id="{{ item.id }}"
+                     data-item-type="{{ item.payload_type }}"
+                     data-item-value="{{ item.payload_value or '' }}"
+                     data-item-name="{{ item.name }}"
+                     data-item-icon="{{ item.icon }}"
+                     data-item-color="{{ item.color }}"
+                     {% if owned and is_cosmetic %}data-equip-url="{{ url_for('shop.equip', inventory_id=owned.id) }}"{% endif %}
+                     style="--item: {{ item.color }};">
+              <div class="shop-item__art">
+                <span class="shop-item__icon">{{ item.icon }}</span>
+                {% if is_cosmetic %}<span class="shop-item__tag">Cosmetic</span>{% endif %}
+              </div>
+              <div class="shop-item__body">
+                <h3>{{ item.name }}</h3>
+                <p>{{ item.description }}</p>
+              </div>
+              <div class="shop-item__footer">
+                {% if is_cosmetic and owned %}
+                  {% if is_equipped %}
+                    <span class="owned-badge">{{ icon('check', 16) }} Equipped</span>
+                  {% else %}
+                    <button class="btn btn--soft btn--sm js-equip"
+                            type="button"
+                            data-equip-url="{{ url_for('shop.equip', inventory_id=owned.id) }}"
+                            data-equip-type="{{ item.payload_type }}"
+                            data-equip-value="{{ item.payload_value }}">{{ icon('sparkles', 16) }} Equip</button>
+                  {% endif %}
+                {% else %}
+                  <span class="price">{{ icon('coin', 18) }} {{ item.price_coins }}</span>
+                  <button class="btn btn--primary btn--sm js-purchase"
+                          type="button"
+                          data-purchase-url="{{ url_for('shop.purchase', item_id=item.id) }}"
+                          data-item-name="{{ item.name }}"
+                          data-item-icon="{{ item.icon }}"
+                          data-equip-type="{{ item.payload_type }}"
+                          data-equip-value="{{ item.payload_value or '' }}"
+                          {% if item.payload_type == 'avatar' or item.payload_type == 'mascot' or item.payload_type == 'frame' %}data-cosmetic="true"{% endif %}>
+                    {{ 'Unlock' if is_cosmetic else 'Buy' }}
+                  </button>
+                {% endif %}
+              </div>
+              {% if owned and not is_cosmetic %}
+                <span class="shop-item__owned">{{ icon('check', 14) }} Owned ×{{ owned.quantity }}</span>
+              {% endif %}
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+  {% endfor %}
+
+  <section class="panel collection-panel">
+    <div class="panel-head">
+      <div><span class="eyebrow">Your collection</span><h2>Cosmetics you own</h2></div>
+      <a class="panel-link" href="{{ url_for('profile.settings') }}">Style settings {{ icon('chevron-right', 16) }}</a>
+    </div>
+    {% set owned_cosmetics = [] %}
+    {% for item_id, row in inventory.items() %}
+      {% if row.item.payload_type in cosmetic_types %}
+        {% set _ = owned_cosmetics.append(row) %}
+      {% endif %}
+    {% endfor %}
+    {% if owned_cosmetics %}
+      <div class="collection-grid">
+        {% for row in owned_cosmetics|sort(attribute='purchased_at', reverse=true) %}
+          <div class="collection-item"
+               data-collection-item
+               data-inventory-id="{{ row.id }}"
+               data-item-type="{{ row.item.payload_type }}"
+               data-item-value="{{ row.item.payload_value }}"
+               data-equip-url="{{ url_for('shop.equip', inventory_id=row.id) }}">
+            <span class="collection-item__icon" style="--item: {{ row.item.color }};">{{ row.item.icon }}</span>
+            <div><strong>{{ row.item.name }}</strong><small>{{ row.item.payload_type|capitalize }}</small></div>
+            {% if equipped.get(row.item.payload_type) == row.item.payload_value %}
+              <span class="owned-badge">{{ icon('check', 15) }} Equipped</span>
+            {% else %}
+              <button class="btn btn--ghost btn--sm js-equip"
+                      type="button"
+                      data-equip-url="{{ url_for('shop.equip', inventory_id=row.id) }}"
+                      data-equip-type="{{ row.item.payload_type }}"
+                      data-equip-value="{{ row.item.payload_value }}">Equip</button>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="inline-empty">
+        <span class="inline-empty__icon">🎁</span>
+        <div><strong>Nothing collected yet</strong><p>Unlock an avatar, mascot accessory or frame above.</p></div>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="shop-info">
+    <div class="shop-info__card">{{ icon('shield', 22) }}<div><strong>Fair and earned</strong><p>Prices are validated on the server. Coins can't be bought with real money or transferred.</p></div></div>
+    <div class="shop-info__card">{{ icon('refresh', 22) }}<div><strong>Hearts recharge</strong><p>One heart returns every 20 minutes. A full refill costs 250 coins.</p></div></div>
+    <div class="shop-info__card">{{ icon('sparkles', 22) }}<div><strong>Cosmetics only</strong><p>Avatar styles, mascot accessories and frames never affect XP or progress.</p></div></div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/shop.js') }}" defer></script>
+{% endblock %}

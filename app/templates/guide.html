@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% from 'partials/_macros.html' import mascot with context %}
+{% from 'partials/_icons.html' import icon %}
+{% block title %}{{ course.target_language.name }} field guide — Dodolingo{% endblock %}
+{% block content %}
+<div class="container page-stack">
+  <header class="page-heading"><div><span class="eyebrow">{{ course.source_language.name }} → {{ course.target_language.name }}</span><h1>{{ course.icon }} Your field guide</h1><p>A pocket companion for your {{ course.target_language.name }} adventure. Read, listen, then try it yourself.</p></div><a class="btn btn--primary" href="{{ url_for('courses.learn', slug=course.slug) }}">Back to learning path {{ icon('arrow-right', 17) }}</a></header>
+  <nav class="guide-index" aria-label="Guide chapters">{% for item in units %}<a href="#unit-{{ item.unit.id }}">{{ item.unit.icon }} {{ item.unit.title }}</a>{% endfor %}</nav>
+  <div class="guide-note">{{ mascot('scholar', 'xs') }}<p><strong>A note from Dodo</strong>Say each phrase out loud, then cover the translation and try again. Speaker buttons use your browser's available voices; some languages may need an installed voice. These are starter phrases, not a complete grammar course.</p></div>
+  {% for item in units %}
+  <section class="panel guide-chapter" id="unit-{{ item.unit.id }}">
+    <div class="panel-head"><div><span class="eyebrow">Chapter {{ item.unit.position }}</span><h2>{{ item.unit.icon }} {{ item.unit.title }}</h2><p>{{ item.unit.description }}</p></div></div>
+    <div class="guide-lessons">{% for entry in item.lessons %}
+      <article class="guide-lesson"><h3>{{ entry.lesson.title }}</h3>
+        <dl class="guide-words">{% for word in entry.lesson.vocabulary %}<div><dt lang="{{ course.target_language.code }}">{{ word.target }}{% if word.romanization %}<small>{{ word.romanization }}</small>{% endif %}</dt><dd lang="{{ course.source_language.code }}">{{ word.translation }}</dd><button class="icon-btn" type="button" data-speak="{{ word.target }}" data-locale="{{ course.target_language.tts_locale }}" aria-label="Listen to {{ word.target }}">{{ icon('volume', 17) }}</button></div>{% endfor %}</dl>
+        {% if entry.phrase %}<div class="guide-phrase"><span class="eyebrow">Try saying this</span><p lang="{{ course.target_language.code }}">{{ entry.phrase.correct_answer }} <button class="icon-btn" type="button" data-speak="{{ entry.phrase.correct_answer }}" data-locale="{{ course.target_language.tts_locale }}" aria-label="Listen to the example sentence">{{ icon('volume', 18) }}</button></p><span lang="{{ course.source_language.code }}">{{ entry.phrase.question }}</span></div>{% endif %}
+      </article>
+    {% endfor %}</div>
+  </section>
+  {% endfor %}
+  <a class="btn btn--primary" href="{{ url_for('courses.learn', slug=course.slug) }}">Ready to try a lesson? {{ icon('play', 18) }}</a>
+</div>
+{% endblock %}

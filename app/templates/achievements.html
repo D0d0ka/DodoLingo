@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import mascot with context %}
+{% from "partials/_icons.html" import icon %}
+
+{% block title %}Achievements — Dodolingo{% endblock %}
+{% block body_class %}achievements-page{% endblock %}
+
+{% block content %}
+<div class="container page-stack">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">Trophy shelf</span>
+      <h1>Achievements</h1>
+      <p>Every badge is earned through real progress. No shortcuts, no fake numbers.</p>
+    </div>
+    <a class="btn btn--soft btn--sm" href="{{ url_for('profile.own') }}">Back to profile</a>
+  </header>
+
+  <section class="achievement-hero">
+    <div class="achievement-hero__art">{{ mascot('scholar', 'md', '', true) }}</div>
+    <div class="achievement-hero__copy">
+      <span class="eyebrow">Collection progress</span>
+      <h2>{{ unlocked_count }} of {{ total_count }} badges unlocked</h2>
+      <p>{{ 'A complete collection! Dodo is framing your certificate.' if unlocked_count == total_count else 'Keep learning, keep streaking, keep collecting. Each badge comes with bonus coins.' }}</p>
+      <div class="progress-line progress-line--thick"><div class="progress-line__bar"><span style="width: {{ (unlocked_count / total_count * 100)|round if total_count else 0 }}%"></span></div></div>
+    </div>
+    <div class="achievement-hero__count"><strong>{{ unlocked_count }}</strong><span>/ {{ total_count }}</span></div>
+  </section>
+
+  <div class="badge-grid">
+    {% for row in rows %}
+      {% set achievement = row.achievement %}
+      <article class="badge-card rarity-card--{{ achievement.rarity }} {{ 'is-unlocked' if row.unlocked else 'is-locked' }}">
+        <div class="badge-card__top">
+          <span class="badge-card__icon">{{ achievement.icon }}</span>
+          {% if row.unlocked %}
+            <span class="badge-status badge-status--unlocked">{{ icon('check', 14) }} Unlocked</span>
+          {% else %}
+            <span class="badge-status">{{ icon('lock', 13) }} Locked</span>
+          {% endif %}
+        </div>
+        <h3>{{ achievement.name }}</h3>
+        <p>{{ achievement.description }}</p>
+        {% if row.unlocked %}
+          <div class="badge-card__foot">
+            <span>{{ icon('calendar', 14) }} {{ row.unlocked_at|datetime('%b %d, %Y') }}</span>
+            <span class="badge-reward">{{ icon('coin', 14) }} +{{ achievement.reward_coins }}</span>
+          </div>
+        {% else %}
+          <div class="badge-progress">
+            <div class="badge-progress__head"><span>{{ row.metric }} / {{ achievement.threshold }}</span><span>{{ row.percent }}%</span></div>
+            <div class="progress-line"><div class="progress-line__bar"><span style="width: {{ row.percent }}%"></span></div></div>
+          </div>
+          <div class="badge-card__foot"><span class="rarity-label">{{ achievement.rarity|capitalize }}</span><span class="badge-reward">{{ icon('coin', 14) }} +{{ achievement.reward_coins }}</span></div>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+
+  <section class="panel dodo-tip dodo-tip--wide">
+    <div class="dodo-tip__art">{{ mascot('classic', 'xs') }}</div>
+    <div><span class="eyebrow">A little motivation</span><p>The fastest way to fill this shelf? One lesson at a time. Streak badges and word badges stack up quicker than you'd think.</p></div>
+    <a class="btn btn--primary btn--sm" href="{{ url_for('courses.catalog') }}">Find a lesson</a>
+  </section>
+</div>
+{% endblock %}

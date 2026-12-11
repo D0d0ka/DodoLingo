@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% from 'partials/_macros.html' import mascot with context %}
+{% from 'partials/_icons.html' import icon %}
+{% block title %}Your word garden — Dodolingo{% endblock %}
+{% block content %}
+<div class="container page-stack" data-practice data-course="{{ course_id or '' }}">
+  <header class="page-heading">
+    <div><span class="eyebrow">A little practice. A lasting memory.</span><h1>Your word garden 🌱</h1><p>Collect words in lessons. Come back here to help them grow.</p></div>
+    <a class="btn btn--soft" href="{{ url_for('courses.catalog') }}">Learn something new {{ icon('arrow-right', 17) }}</a>
+  </header>
+
+  <section class="garden-hero" data-practice-hide>
+    <div class="garden-hero__copy">
+      <span class="garden-label">YOUR DAILY RECALL</span>
+      <h2>{% if stats.due %}{{ stats.due }} little {{ 'word is' if stats.due == 1 else 'words are' }} ready for you.{% elif stats.total %}Let those new words take root.{% else %}Your next favourite word is waiting.{% endif %}</h2>
+      <p>{% if stats.due %}A short round of up to 10 words. Try to remember before you peek — mistakes are welcome here.{% elif stats.total %}You're all caught up. New words return after a day, then after 3, 7, 14 and 30 days as your recall grows.{% else %}Finish a lesson and its words will appear in your personal notebook, ready for a little recall practice.{% endif %}</p>
+      <div class="garden-hero__actions">
+        {% if stats.due %}<button class="btn btn--sun btn--lg" type="button" data-review-start>{{ icon('play', 18) }} Start a short review</button>
+        {% else %}<a class="btn btn--sun" href="{{ url_for('courses.learn', slug=current_user.active_course.slug) if current_user.active_course else url_for('courses.catalog') }}">{{ 'Continue learning' if stats.total else 'Choose your first course' }} {{ icon('arrow-right', 18) }}</a>{% endif %}
+        <span>{{ icon('heart', 17) }} No hearts needed · No XP or coins</span>
+      </div>
+    </div>
+    <div class="garden-hero__art">{{ mascot('scarf', 'sm') }}<span>Small steps, strong roots.</span></div>
+  </section>
+
+  <section class="panel recall-panel" data-review-panel hidden aria-labelledby="recall-title">
+    <div class="panel-head"><div><span class="eyebrow">A moment to remember</span><h2 id="recall-title" tabindex="-1">What comes to mind?</h2></div><a class="btn btn--ghost btn--sm" href="{{ url_for('practice.index', course=course_id) }}">End review</a></div>
+    <div data-review-round>
+      <div class="recall-progress"><span data-review-counter></span><progress data-review-progress value="0" max="10" aria-label="Review progress"></progress></div>
+      <p class="recall-direction" data-review-direction></p>
+      <p class="recall-word" data-review-prompt></p>
+      <form data-review-form>
+        <label for="recall-answer">Your translation</label>
+        <input id="recall-answer" class="answer-input" type="text" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" required data-review-answer>
+        <div class="recall-actions"><button class="btn btn--primary" type="submit" data-review-check>Check answer</button><button class="btn btn--ghost" type="button" data-review-skip>I don't remember</button></div>
+      </form>
+      <div class="recall-feedback" data-review-feedback hidden role="status">
+        <strong data-review-feedback-title></strong><p data-review-feedback-answer></p><p data-review-schedule></p>
+        <div class="recall-actions"><button class="btn btn--primary" type="button" data-review-next>Next word {{ icon('arrow-right', 17) }}</button><button class="btn btn--soft" type="button" data-review-speak>{{ icon('volume', 18) }} Listen</button></div>
+      </div>
+      <p class="recall-error" data-review-error role="alert" hidden></p>
+    </div>
+    <div class="recall-finish" data-review-finish hidden>
+      <span class="recall-finish__icon" aria-hidden="true">🌿</span><h3 tabindex="-1" data-review-finish-title>A little stronger already.</h3>
+      <p data-review-result></p><p>Words you missed return in 10 minutes. The others get a little more time to grow.</p>
+      <div class="recall-recap" data-review-recap></div>
+      <a class="btn btn--primary" href="{{ url_for('practice.index', course=course_id) }}">Back to my garden</a>
+    </div>
+  </section>
+
+  <section class="garden-stats" data-practice-hide aria-label="Your vocabulary growth">
+    <div><span>📒</span><strong>{{ stats.total }}</strong><small>Words collected</small></div>
+    <div><span>🌱</span><strong>{{ stats.due }}</strong><small>Ready to review</small></div>
+    <div><span>🌿</span><strong>{{ stats.growing }}</strong><small>Taking root</small></div>
+    <div><span>🌳</span><strong>{{ stats.strong }}</strong><small>Growing strong</small></div>
+  </section>
+
+  <section class="panel notebook-panel" data-practice-hide aria-labelledby="notebook-title">
+    <div class="panel-head"><div><span class="eyebrow">Made by you, one lesson at a time</span><h2 id="notebook-title">The word notebook</h2></div><span class="muted-small">{{ pagination.total }} {{ 'word' if pagination.total == 1 else 'words' }}</span></div>
+    <form class="notebook-filters" method="get" action="{{ url_for('practice.index') }}">
+      <div><label for="notebook-course">Course</label><select id="notebook-course" name="course"><option value="">All my courses</option>{% for course in courses %}<option value="{{ course.id }}" {{ 'selected' if course.id == course_id }}>{{ course.icon }} {{ course.source_language.name }} → {{ course.target_language.name }}</option>{% endfor %}</select></div>
+      <div><label for="notebook-search">Find a word</label><input id="notebook-search" name="q" type="search" value="{{ search }}" maxlength="100" placeholder="A word or its meaning…"></div>
+      <button class="btn btn--soft" type="submit">Filter</button>
+      {% if search or course_id %}<a class="btn btn--ghost" href="{{ url_for('practice.index') }}">Reset</a>{% endif %}
+    </form>
+    {% if cards %}
+      <div class="word-grid">
+        {% for card in cards %}
+        <article class="word-card">
+          <div class="word-card__top"><span>{{ card.word.course.icon }} {{ card.word.course.target_language.name }}</span><span class="word-stage {{ 'word-stage--due' if card.review_due_at <= now }}">{% if card.review_due_at <= now %}Ready{% elif card.review_streak >= 3 %}Strong{% elif card.review_streak %}Growing{% else %}Revisit soon{% endif %}</span></div>
+          <h3 lang="{{ card.word.course.target_language.code }}">{{ card.word.target }}</h3>
+          {% if card.word.romanization %}<p class="word-reading">{{ card.word.romanization }}</p>{% endif %}
+          <p class="word-meaning" lang="{{ card.word.course.source_language.code }}">{{ card.word.translation }}</p>
+          <div class="word-card__bottom"><small>{% if card.last_reviewed_at %}{{ card.review_count }} {{ 'review' if card.review_count == 1 else 'reviews' }} · {% if card.review_due_at > now %}Next: {{ card.review_due_at|datetime('%b %d, %H:%M') }} UTC{% else %}Due now{% endif %}{% else %}Newly collected{% endif %}</small><button class="icon-btn" type="button" data-speak="{{ card.word.target }}" data-locale="{{ card.word.course.target_language.tts_locale }}" aria-label="Listen to {{ card.word.target }}">{{ icon('volume', 19) }}</button></div>
+        </article>
+        {% endfor %}
+      </div>
+      {% if pagination.pages > 1 %}<nav class="notebook-pagination" aria-label="Word notebook pages">{% if pagination.has_prev %}<a class="btn btn--soft" href="{{ url_for('practice.index', course=course_id, q=search, page=pagination.prev_num) }}">Previous</a>{% endif %}<span>Page {{ pagination.page }} of {{ pagination.pages }}</span>{% if pagination.has_next %}<a class="btn btn--soft" href="{{ url_for('practice.index', course=course_id, q=search, page=pagination.next_num) }}">Next</a>{% endif %}</nav>{% endif %}
+    {% else %}
+      <div class="empty-state"><span class="empty-state__icon">📖</span><h3>{{ 'No matching words yet' if search or course_id else 'A fresh page, just for you' }}</h3><p>{{ 'Try another word or clear your filters.' if search or course_id else 'Your notebook fills itself as you complete lessons. Your first four words are one lesson away.' }}</p><a class="btn btn--soft" href="{{ url_for('practice.index') if search or course_id else url_for('courses.catalog') }}">{{ 'Clear filters' if search or course_id else 'Explore courses' }}</a></div>
+    {% endif %}
+  </section>
+  <p class="garden-footnote" data-practice-hide>A word is “strong” after three consecutive correct reviews. Review practice builds memory; lessons earn XP, coins and your daily streak.</p>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/practice.js') }}" defer></script>{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import course_card, mascot with context %}
+{% from "partials/_icons.html" import icon %}
+
+{% block title %}Course catalog — Dodolingo{% endblock %}
+{% block body_class %}courses-page{% endblock %}
+
+{% block content %}
+<div class="container page-stack">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">Course catalog</span>
+      <h1>Choose your next adventure</h1>
+      <p>Pick a language and a direction. Every course has {{ catalog_lessons }} lessons across {{ catalog_units }} units, built from the same playful exercise engine.</p>
+    </div>
+    <div class="heading-illustration">{{ mascot('classic', 'xs', '', true) }}</div>
+  </header>
+
+  <form class="filter-bar" method="get" action="{{ url_for('courses.catalog') }}">
+    <div class="filter-chips" role="group" aria-label="Filter by language">
+      <a class="chip {{ 'is-active' if not target_code }}" href="{{ url_for('courses.catalog', source=source_code or None) }}">All languages</a>
+      {% for language in target_languages %}
+        <a class="chip {{ 'is-active' if target_code == language.code }}" href="{{ url_for('courses.catalog', target=language.code, source=source_code or None) }}">
+          <span>{{ language.flag }}</span> {{ language.name }}
+        </a>
+      {% endfor %}
+    </div>
+    <div class="filter-select">
+      <label for="source-filter">I speak</label>
+      <select id="source-filter" name="source" class="input input--compact" onchange="this.form.submit()">
+        <option value="">Any language</option>
+        {% for language in source_languages %}
+          <option value="{{ language.code }}" {{ 'selected' if source_code == language.code }}>{{ language.flag }} {{ language.name }}</option>
+        {% endfor %}
+      </select>
+      {% if target_code %}<input type="hidden" name="target" value="{{ target_code }}">{% endif %}
+      <noscript><button class="btn btn--soft btn--sm" type="submit">Apply</button></noscript>
+    </div>
+  </form>
+
+  {% if courses %}
+    <div class="course-grid">
+      {% for course in courses %}
+        {{ course_card(
+          course,
+          summary=summaries.get(course.id),
+          is_enrolled=course.id in enrolled_ids,
+          is_active=active_course and active_course.id == course.id
+        ) }}
+      {% endfor %}
+    </div>
+    <p class="catalog-note">{{ icon('globe', 17) }} Showing {{ courses|length }} course{{ 's' if courses|length != 1 }}. New languages can be added through the data-driven seed content.</p>
+  {% else %}
+    <div class="empty-state empty-state--panel">
+      {{ mascot('classic', 'sm') }}
+      <h3>No courses match that combination</h3>
+      <p>Try a different language or clear the filters. Dodo will happily wait.</p>
+      <a class="btn btn--primary" href="{{ url_for('courses.catalog') }}">Clear filters</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

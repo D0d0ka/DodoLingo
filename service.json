@@ -1,0 +1,16 @@
+{
+  "id": "dodolingo",
+  "name": "Dodolingo",
+  "description": "Learn languages with short lessons, a personal word garden and a friendly dodo.",
+  "entrypoint": "service:app",
+  "logo": "app/static/images/logo.png",
+  "search_aliases": ["languages", "learning", "vocabulary", "duolingo"],
+  "order": 80,
+  "backup": {
+    "description": "Learning profiles, course progress, vocabulary reviews, rewards, course content and local configuration.",
+    "paths": [
+      {"path": "/instance/dodolingo.db", "kind": "sqlite", "env": "DODOLINGO_DATABASE_URL"},
+      {"path": "/.env", "kind": "file"}
+    ]
+  }
+}

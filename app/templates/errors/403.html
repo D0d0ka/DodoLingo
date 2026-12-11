@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+{% from "partials/_macros.html" import mascot with context %}
+
+{% block title %}Access denied — Dodolingo{% endblock %}
+{% block body_class %}error-page{% endblock %}
+
+{% block content %}
+<div class="container error-shell">
+  <div class="error-card">
+    <span class="error-card__code">403</span>
+    {{ mascot('shades', 'md', 'error-mascot') }}
+    <span class="eyebrow">Members only</span>
+    <h1>No peeking allowed</h1>
+    <p>That area belongs to someone else. Sign in with the right account, or head somewhere you can explore.</p>
+    <div class="error-card__actions">
+      {% if current_user.is_authenticated %}
+        <a class="btn btn--primary" href="{{ url_for('dashboard.home') }}">{{ icon('home', 18) }} Back to home</a>
+        <a class="btn btn--ghost" href="{{ url_for('profile.own') }}">{{ icon('user', 18) }} Your profile</a>
+      {% else %}
+        <a class="btn btn--primary" href="{{ url_for('auth.login') }}">Sign in</a>
+        <a class="btn btn--ghost" href="{{ url_for('main.index') }}">Back to home</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
