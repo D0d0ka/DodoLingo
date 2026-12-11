@@ -4,6 +4,12 @@ Short language lessons, a personal word garden and a friendly dodo. The reposito
 root is a standalone DodoStack service package. Its source stays in this folder;
 conversion does not install it into, or change data in, another workspace.
 
+# Every other part of this README is AI generated. Here is the important part:
+
+You can install this to your DodoStack from it's service store.
+
+DodoStack: https://github.com/D0d0ka/DodoStack
+
 ## Runtime
 
 DodoStack discovers `service.json` and loads `service:app`. The host supplies
