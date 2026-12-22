@@ -5582,15 +5582,17 @@ body.lesson-mode::before {
 .lesson-main {
   padding: 0;
   flex: 1 1 auto;
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: 0;
+  height: 100vh;
+  height: 100dvh;
 }
 
 .lesson-shell {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: 0;
+  height: 100vh;
+  height: 100dvh;
   background: var(--bg);
 }
 
@@ -5703,6 +5705,7 @@ body.lesson-mode::before {
 }
 
 .lesson-body {
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -6303,12 +6306,20 @@ body.lesson-mode::before {
 
 /* Feedback + actions */
 .lesson-footer {
+  display: flex;
+  flex-direction: column;
+  max-height: 50vh;
+  max-height: 50dvh;
   border-top: 1px solid var(--line);
   background: var(--surface);
   padding: 14px clamp(16px, 4vw, 40px);
 }
 
 .feedback {
+  min-height: 0;
+  overflow-y: auto;
+  flex: 0 1 auto;
+  width: 100%;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -6375,6 +6386,8 @@ body.lesson-mode::before {
 }
 
 .lesson-actions {
+  flex: 0 0 auto;
+  width: 100%;
   display: flex;
   justify-content: center;
   max-width: 780px;

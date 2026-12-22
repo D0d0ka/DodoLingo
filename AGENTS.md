@@ -3,6 +3,15 @@
 Dodolingo is an independently distributed DodoStack service. Keep source in this
 checkout unless the user explicitly requests installation or relocation.
 
+## Git workflow
+
+- Whenever the user asks for Dodolingo work, commit the completed changes and
+  push them to the configured remote before handing the task back. This is
+  standing user authorization; no additional confirmation is needed.
+- Run checks appropriate to the change before committing. Keep unrelated user
+  edits out of commits, never commit secrets/runtime data, and never force-push.
+  If a commit or push fails, report the blocker explicitly.
+
 ## Architecture and host contract
 
 - Read the target host's `AGENTS.md` and service-development guide. The sibling
@@ -95,4 +104,9 @@ checkout unless the user explicitly requests installation or relocation.
   replay, settings, content and schema initialization. Verify account-menu assets
   and workspace links through normal host routes when changing integration.
 - Update this guide and README when project interfaces change. Preserve unrelated
-  host checkout edits. Do not commit, publish, install or move source without request.
+  host checkout edits. Follow the standing commit/push authorization above;
+  installation, relocation and other publishing still require a user request.
+
+- Lesson mode locks document scrolling: bound `.lesson-main` and `.lesson-shell`
+  to viewport height, let `.lesson-body` scroll with `min-height: 0`, and bound
+  feedback separately so Check/Continue remain visible on short/mobile screens.

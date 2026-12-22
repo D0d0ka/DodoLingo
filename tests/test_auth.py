@@ -86,7 +86,7 @@ def test_account_menu_uses_shared_logout_and_workspace_url(client):
     register(client)
     body = client.get('/dashboard').text
     assert 'action="/_auth/logout"' in body
-    assert 'http://localhost/account/password' in body
+    assert 'http://localhost/account/profile' in body
     assert 'http://localhost/' in body
     assert '/static/account-menu.css' in body
 

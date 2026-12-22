@@ -73,12 +73,12 @@ try:
     assert server.SERVICES['dodolingo'].directory.name == 'language_lab'
     database = Path('services/language_lab/instance/dodolingo.db')
     assert not database.exists(), 'Import must not create/open the service database'
-    assert call('/api/practice/queue')[0] == 401
-    assert call('/login')[0] == 303
-    assert not database.exists()
     users = [server.accounts.register(name, 'fixture-password', name + '@example.com',
         birth_date='2000-01-01', first_name='Test', last_name='User', dmail_local=name,
         approved=True, terms_version=server.accounts.current_terms()['id']) for name in ['first', 'second']]
+    assert call('/api/practice/queue')[0] == 401
+    assert call('/login')[0] == 303
+    assert not database.exists()
     csrf = follow_service_signin()
     status, body, _ = call('/courses')
     assert status == 200 and b'14' in body and b'Spanish' in body
